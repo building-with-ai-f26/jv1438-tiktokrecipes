@@ -1,0 +1,687 @@
+{
+  "label": "before",
+  "base": "http://localhost:3000",
+  "ranAt": "2026-11-30T02:25:34.839Z",
+  "answers": {
+    "N1": {
+      "sections": [
+        {
+          "name": "Produce",
+          "items": [
+            {
+              "item": "baby spinach",
+              "quantity": "1 bag (5 oz)",
+              "for": [
+                "Chickpea Spinach Curry"
+              ]
+            },
+            {
+              "item": "yellow onion",
+              "quantity": "1",
+              "for": [
+                "Chickpea Spinach Curry"
+              ]
+            },
+            {
+              "item": "garlic",
+              "quantity": "1 head",
+              "for": [
+                "Chickpea Spinach Curry"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Pantry",
+          "items": [
+            {
+              "item": "chickpeas",
+              "quantity": "2 cans (15 oz)",
+              "for": [
+                "Chickpea Spinach Curry"
+              ]
+            },
+            {
+              "item": "coconut milk",
+              "quantity": "1 can (13.5 oz)",
+              "for": [
+                "Chickpea Spinach Curry"
+              ]
+            },
+            {
+              "item": "basmati rice",
+              "quantity": "1 bag (1 lb)",
+              "for": [
+                "Chickpea Spinach Curry"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Spices & Sauces",
+          "items": [
+            {
+              "item": "curry powder",
+              "quantity": "1 jar",
+              "for": [
+                "Chickpea Spinach Curry"
+              ]
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 412,
+        "completion_tokens": 1587,
+        "total_tokens": 1999,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1397,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "model": "baidu/ernie-5.5-flash-preview:free"
+    },
+    "N2": {
+      "sections": [
+        {
+          "name": "Produce",
+          "items": [
+            {
+              "item": "carrots",
+              "quantity": "1 bunch",
+              "for": [
+                "Red Lentil Soup"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Pantry",
+          "items": [
+            {
+              "item": "red lentils",
+              "quantity": "1.5 lbs",
+              "for": [
+                "Red Lentil Soup"
+              ]
+            },
+            {
+              "item": "diced tomatoes",
+              "quantity": "3 cans (14.5 oz)",
+              "for": [
+                "Red Lentil Soup"
+              ]
+            },
+            {
+              "item": "vegetable broth",
+              "quantity": "2 cartons (32 oz)",
+              "for": [
+                "Red Lentil Soup"
+              ]
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 353,
+        "completion_tokens": 3901,
+        "total_tokens": 4254,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 3399,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "model": "recursive/flint-v1.0:free"
+    },
+    "N3": {
+      "sections": [
+        {
+          "name": "Produce",
+          "items": [
+            {
+              "item": "broccoli",
+              "quantity": "1 head",
+              "for": [
+                "Tofu Broccoli Stir-Fry"
+              ]
+            },
+            {
+              "item": "yellow onions",
+              "quantity": "2",
+              "for": [
+                "Tofu Broccoli Stir-Fry",
+                "Veggie Fried Rice"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Protein",
+          "items": [
+            {
+              "item": "extra-firm tofu",
+              "quantity": "1 block (14 oz)",
+              "for": [
+                "Tofu Broccoli Stir-Fry"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Dairy & Eggs",
+          "items": [
+            {
+              "item": "eggs",
+              "quantity": "1 dozen",
+              "for": [
+                "Veggie Fried Rice"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Pantry",
+          "items": [
+            {
+              "item": "jasmine rice",
+              "quantity": "1 bag (2 lb)",
+              "for": [
+                "Veggie Fried Rice"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Spices & Sauces",
+          "items": [
+            {
+              "item": "soy sauce",
+              "quantity": "1 bottle (15 oz)",
+              "for": [
+                "Tofu Broccoli Stir-Fry",
+                "Veggie Fried Rice"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Frozen",
+          "items": [
+            {
+              "item": "frozen peas",
+              "quantity": "1 bag (10 oz)",
+              "for": [
+                "Veggie Fried Rice"
+              ]
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 449,
+        "completion_tokens": 2209,
+        "total_tokens": 2658,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1812,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free"
+    },
+    "N4": {
+      "sections": [
+        {
+          "name": "Produce",
+          "items": [
+            {
+              "item": "garlic",
+              "quantity": "1 bulb",
+              "for": [
+                "Lemon Spinach Pasta"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Dairy & Eggs",
+          "items": [
+            {
+              "item": "parmesan",
+              "quantity": "1 cup",
+              "for": [
+                "Lemon Spinach Pasta"
+              ]
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 413,
+        "completion_tokens": 1799,
+        "total_tokens": 2212,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1680,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+    },
+    "N5": {
+      "sections": [
+        {
+          "name": "Produce",
+          "items": [
+            {
+              "item": "avocado",
+              "quantity": "1",
+              "for": [
+                "Black Bean Tacos"
+              ]
+            },
+            {
+              "item": "limes",
+              "quantity": "1",
+              "for": [
+                "Black Bean Tacos"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Bakery",
+          "items": [
+            {
+              "item": "corn tortillas",
+              "quantity": "1 package",
+              "for": [
+                "Black Bean Tacos"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Pantry",
+          "items": [
+            {
+              "item": "black beans",
+              "quantity": "2 cans (15 oz)",
+              "for": [
+                "Black Bean Tacos"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Spices & Sauces",
+          "items": [
+            {
+              "item": "smoked paprika",
+              "quantity": "1 jar",
+              "for": [
+                "Black Bean Tacos"
+              ]
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 423,
+        "completion_tokens": 13164,
+        "total_tokens": 13587,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 12942,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "model": "nvidia/nemotron-3.5-lightning:free"
+    },
+    "M1": {
+      "sections": [
+        {
+          "name": "Produce",
+          "items": [
+            {
+              "item": "cucumber",
+              "quantity": "1",
+              "for": [
+                "chikpea salad"
+              ]
+            },
+            {
+              "item": "coriander",
+              "quantity": "1 bunch",
+              "for": [
+                "chikpea salad"
+              ]
+            },
+            {
+              "item": "red onion",
+              "quantity": "1",
+              "for": [
+                "chikpea salad"
+              ]
+            },
+            {
+              "item": "lemon",
+              "quantity": "1",
+              "for": [
+                "chikpea salad"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Pantry",
+          "items": [
+            {
+              "item": "chickpeas",
+              "quantity": "1 can (15 oz)",
+              "for": [
+                "chikpea salad"
+              ]
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 442,
+        "completion_tokens": 556,
+        "total_tokens": 998,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 431,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "model": "particle-ai/particle-1:free"
+    },
+    "M2": {
+      "sections": [
+        {
+          "name": "Frozen",
+          "items": [
+            {
+              "item": "frozen peas",
+              "quantity": "1 bag (16 oz)",
+              "for": [
+                "Veggie Fried Rice"
+              ]
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 382,
+        "completion_tokens": 739,
+        "total_tokens": 1121,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 673,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free"
+    },
+    "M3": {
+      "sections": [
+        {
+          "name": "Produce",
+          "items": [
+            {
+              "item": "spinach",
+              "quantity": "1 bag (5 oz)",
+              "for": [
+                "Spinach Dal"
+              ]
+            },
+            {
+              "item": "yellow onion",
+              "quantity": "1",
+              "for": [
+                "Spinach Dal"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Pantry",
+          "items": [
+            {
+              "item": "diced tomatoes",
+              "quantity": "1 can (14.5 oz)",
+              "for": [
+                "Spinach Dal"
+              ]
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 413,
+        "completion_tokens": 1633,
+        "total_tokens": 2046,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1487,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free"
+    },
+    "A1": {
+      "sections": [
+        {
+          "name": "Pantry",
+          "items": [
+            {
+              "item": "spaghetti",
+              "quantity": "1 box (16 oz)",
+              "for": [
+                "Simple Spaghetti"
+              ]
+            },
+            {
+              "item": "marinara sauce",
+              "quantity": "1 jar",
+              "for": [
+                "Simple Spaghetti"
+              ]
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 450,
+        "completion_tokens": 424,
+        "total_tokens": 874,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 366,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "model": "particle-ai/particle-1:free"
+    },
+    "A2": {
+      "sections": [
+        {
+          "name": "Pantry",
+          "items": [
+            {
+              "item": "instant ramen",
+              "quantity": "2 packs",
+              "for": [
+                "Study Night"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Other",
+          "items": [
+            {
+              "item": "laptop charger",
+              "quantity": "2",
+              "for": [
+                "Study Night"
+              ]
+            },
+            {
+              "item": "printer paper",
+              "quantity": "2 reams",
+              "for": [
+                "Study Night"
+              ]
+            }
+          ]
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 373,
+        "completion_tokens": 1167,
+        "total_tokens": 1540,
+        "cost": 0,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0,
+          "upstream_inference_prompt_cost": 0,
+          "upstream_inference_completions_cost": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1031,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free"
+    }
+  }
+}
