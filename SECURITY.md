@@ -81,7 +81,7 @@ Other things reviewed:
 - **Session replay would have recorded users' emails.** PostHog replays record page text, and sign-in shows the email at the top. The account area now has PostHog's `ph-no-capture` class, so replays skip it.
 
 **Google sign-in settings:**
-- The Google app is in **Testing** mode, so only listed test users can sign in.
+- The Google app was in **Testing** mode (listed test users only) at first. **Since Nov 29 it's published ("In production")**, so anyone with a Google account can sign in. It only asks for name and email, so Google didn't require a review. RLS still limits each account to its own row.
 - Supabase only redirects back to the live site and `localhost:3000`.
 - A privacy page is at `/privacy`.
 
