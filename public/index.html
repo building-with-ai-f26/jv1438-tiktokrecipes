@@ -95,12 +95,16 @@
     .staple { background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 6px 12px; font-size: 14px; font-weight: 500; border-radius: 999px; }
     .staple:hover { background: var(--navy-soft); }
     .cat { margin-top: 8px; }
-    .item { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+    .item { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
     .item:last-child { border-bottom: 0; }
     .item.soon .name::after { content: "Use soon"; margin-left: 10px; padding: 2px 8px; border-radius: 6px; background: var(--navy-soft); color: var(--navy); font-size: 12px; font-weight: 600; }
     .item .name { flex: 1; font-weight: 500; overflow-wrap: anywhere; }
     .item .qty { width: 96px; padding: 7px 8px; font-size: 14px; text-align: center; }
-    .item .unit-fix { width: 96px; padding: 7px 6px; font-size: 13px; border-color: var(--navy); color: var(--navy); }
+    .item .unit-fix { order: 10; flex: 1 0 100%; padding: 7px 8px; font-size: 13px; border-color: var(--navy); color: var(--navy); } /* own line under the item */
+    .quick-qty { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--navy-soft); }
+    .quick-qty b { flex: 1 0 100%; color: var(--navy); }
+    .quick-qty input[type=number] { width: 72px; flex: none; }
+    .quick-qty select { width: 112px; flex: none; }
     .day.past { opacity: .55; }
     .step { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 18px; font-weight: 500; background: var(--navy-soft); color: var(--navy); }
     .step:hover { background: var(--navy-tint); }
@@ -250,6 +254,13 @@
 
           <h3>Quick add</h3>
           <div id="staples" class="chips"></div>
+          <div id="quick-qty" class="quick-qty hidden">
+            <b id="quick-q"></b>
+            <input id="quick-num" type="number" min="0" step="any" inputmode="decimal" placeholder="2" aria-label="Amount" />
+            <select id="quick-unit" aria-label="Unit"></select>
+            <button type="button" id="quick-add" class="small">Add</button>
+            <button type="button" id="quick-skip" class="ghost small">Skip amount</button>
+          </div>
 
           <details>
             <summary>Paste a whole list</summary>
@@ -351,7 +362,7 @@
         <div class="card soft stats">
           <div class="stat"><b id="stat-left">0</b><span>items left to pick up</span></div>
           <div class="stat"><b id="stat-done">0</b><span>checked off</span></div>
-          <p class="hint">Amounts are for the portions you planned. Things already in your kitchen and pantry staples are skipped.</p>
+          <p id="grocery-hint" class="hint">Amounts are for the portions you planned. Things already in your kitchen and pantry staples are skipped.</p>
         </div>
 
         <div class="card">
@@ -517,30 +528,35 @@
     // ---------- Kitchen ----------
     // Category is guessed from keywords so items group nicely without an AI call.
     const CATEGORIES = [
-      ["🥬 Produce", "spinach lettuce kale onion garlic tomato pepper carrot broccoli potato apple banana lemon lime avocado cucumber mushroom zucchini herb cilantro parsley basil ginger berr fruit corn celery cabbage scallion squash"],
-      ["🍗 Protein", "chicken beef pork turkey salmon fish shrimp tuna tofu tempeh steak sausage bacon ham lamb ground"],
+      ["🥬 Produce", "green_bean spinach lettuce kale onion garlic tomato pepper carrot broccoli potato apple banana lemon lime avocado cucumber mushroom zucchini herb cilantro parsley basil ginger berr fruit corn celery cabbage scallion squash"],
+      ["🍗 Protein", "chicken beef pork turkey salmon fish shrimp tuna tofu tempeh paneer seitan bean lentil chickpea dal steak sausage bacon ham lamb ground"],
       ["🧀 Dairy & eggs", "egg milk cheese yogurt butter cream feta parmesan mozzarella cheddar"],
       ["🍝 Grains & bread", "rice pasta noodle bread tortilla oat quinoa flour couscous bagel wrap"],
-      ["🥫 Pantry & sauces", "bean lentil chickpea can oil vinegar sauce soy honey sugar salt spice cumin paprika broth stock peanut nut seed syrup mayo mustard ketchup salsa"],
+      ["🥫 Pantry & sauces", "can oil vinegar sauce soy honey sugar salt spice cumin paprika broth stock peanut nut seed syrup mayo mustard ketchup salsa"],
       ["🧊 Frozen", "frozen ice"],
     ];
     function categoryOf(name) {
       const n = norm(name);
-      const hit = CATEGORIES.find(([, words]) => words.split(" ").some((w) => n.includes(w)));
+      // "_" joins two-word entries, so "green_bean" matches "green beans" without "bean" sending black beans to Produce.
+      const hit = CATEGORIES.find(([, words]) => words.split(" ").some((w) => n.includes(w.replace("_", " "))));
       return hit ? hit[0] : "🛒 Other";
     }
+    // Re-sort saved items with the current categories (e.g. black beans moved from Pantry to Protein).
+    // This must come after CATEGORIES exists, or the whole page fails to load.
+    state.kitchen.forEach((k) => { k.cat = categoryOf(k.name); });
 
     const STAPLES = ["🥚 eggs", "🍚 rice", "🧅 onion", "🧄 garlic", "🥡 tofu", "🍝 pasta", "🥬 spinach", "🥛 milk", "🍅 tomatoes", "🥫 black beans", "🧀 cheddar", "🍠 sweet potato"];
     STAPLES.forEach((s) => {
       const name = s.slice(s.indexOf(" ") + 1);
-      $("staples").append(h("button", { type: "button", class: "staple", textContent: "+ " + name, onclick: () => addItem(name, "") }));
+      $("staples").append(h("button", { type: "button", class: "staple", textContent: "+ " + name, onclick: () => askQuickAmount(name) }));
     });
 
     // Split "2 cups chickpeas" into qty "2 cups" and name "chickpeas".
     const QTY_RE = /^([\d.\/½¼¾]+\s*(?:lbs?|oz|g|kg|ml|l|cups?|cans?|bags?|boxes|box|jars?|bottles?|tbsp|tsp|dozen|bunch(?:es)?|cloves?|heads?|packs?|pcs?)?\.?)\s+(.+)$/i;
     function parseLine(line) {
       const m = line.trim().match(QTY_RE);
-      return m ? { qty: m[1], name: m[2] } : { qty: "", name: line.trim() };
+      // "2 cloves of garlic" -> qty "2 cloves", name "garlic" (not "of garlic")
+      return m ? { qty: m[1], name: m[2].replace(/^of\s+/i, "") } : { qty: "", name: line.trim() };
     }
 
     // Add an item; if it's already there, add the amounts together when they share a unit.
@@ -584,9 +600,32 @@
 
     // Units for amounts, so "2" always says 2 of what (pod feedback: "2" rice).
     const UNITS = [["pcs", "pieces"], ["cups", "cups"], ["bags", "bags"], ["boxes", "boxes"], ["cans", "cans"], ["jars", "jars"],
-      ["lbs", "lbs"], ["oz", "oz"], ["bunches", "bunches"], ["packs", "packs"], ["blocks", "blocks"], ["dozen", "dozen"]];
+      ["lbs", "lbs"], ["oz", "oz"], ["bunches", "bunches"], ["packs", "packs"], ["blocks", "blocks"], ["dozen", "dozen"], ["g", "grams"], ["kg", "kg"]];
     const isBareNumber = (q) => /^\d+(\.\d+)?$/.test(String(q || "").trim());
     $("add-unit").append(h("option", { value: "", textContent: "unit" }), ...UNITS.map(([v, label]) => h("option", { value: v, textContent: label })));
+
+    // Quick add asks for the amount right there, so nobody has to scroll down to the kitchen list.
+    $("quick-unit").append(h("option", { value: "", textContent: "unit" }), ...UNITS.map(([v, label]) => h("option", { value: v, textContent: label })));
+    let quickName = null;
+    function askQuickAmount(name) {
+      quickName = name;
+      $("quick-q").textContent = "How much " + name + "?";
+      $("quick-num").value = "";
+      $("quick-unit").value = "";
+      $("quick-qty").classList.remove("hidden");
+      $("quick-num").focus();
+    }
+    function finishQuick(qty) {
+      addItem(quickName, qty);
+      $("quick-qty").classList.add("hidden");
+      quickName = null;
+    }
+    $("quick-add").addEventListener("click", () => {
+      const num = $("quick-num").value.trim(), unit = $("quick-unit").value;
+      if (num && !unit) { toast(num + " what? Pick a unit (cups, bags…)"); return $("quick-unit").focus(); }
+      finishQuick(num ? num + " " + unit : "");
+    });
+    $("quick-skip").addEventListener("click", () => finishQuick(""));
 
     $("add-form").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -827,7 +866,7 @@
             r.source === "tiktok" ? h("span", { class: "tag", textContent: "TikTok" + (r.author ? " @" + r.author : "") }) : null,
             r.source === "screenshot" ? h("span", { class: "tag", textContent: "From screenshot" }) : null,
             r.source === "typed" ? h("span", { class: "tag", textContent: "Your recipe" }) : null,
-            r.servings ? h("span", { class: "tag", textContent: "Serves " + r.servings }) : null,
+            r.servings ? h("span", { class: "tag", textContent: "Recipe makes " + r.servings }) : null,
             (r.uses_up || []).map((u) => h("span", { class: "tag soon", textContent: "Uses up " + u })),
             r.to_buy ? (r.to_buy.length ? h("span", { class: "tag buy", textContent: "Need " + r.to_buy.join(", ") }) : h("span", { class: "tag", textContent: "Nothing to buy" })) : null
           ),
@@ -895,11 +934,12 @@
     function planCards(list) {
       return h("div", { class: "recipes" }, list.map((r) => h("div", { class: "recipe" },
         h("h3", { textContent: r.title }),
-        h("div", { class: "stepper" }, "Portions",
+        h("div", { class: "stepper" }, "Portions to cook",
           h("button", { class: "step", textContent: "−", onclick: () => { r.portions = Math.max(1, r.portions - 1); save(); } }),
           h("b", { textContent: r.portions }),
           h("button", { class: "step", textContent: "+", onclick: () => { r.portions++; save(); } })
         ),
+        r.servings && r.servings !== r.portions ? h("p", { class: "hint", style: "margin:0", textContent: `Recipe makes ${r.servings}. Grocery amounts are scaled to your ${r.portions}.` }) : null,
         h("label", { class: "hint" }, "Prep day ",
           h("input", { type: "date", value: r.date, min: todayIso(), onchange: (e) => {
             if (e.target.value && e.target.value >= todayIso()) { r.date = e.target.value; save(); }
@@ -1014,6 +1054,10 @@
       box.innerHTML = "";
       const g = state.grocery;
       $("grocery-title").textContent = "Groceries for " + weekLabel();
+      // Say exactly what the amounts are for (reviewer: "1 person" but "Serves 4" made amounts feel wrong).
+      const planned = portionsPlanned();
+      $("grocery-hint").textContent = (planned ? `Amounts are for the ${planned} portion${planned === 1 ? "" : "s"} you planned for ${weekLabel()} (goal: ${state.meals} meals × ${state.people} ${state.people === 1 ? "person" : "people"}). ` : "") +
+        "Things already in your kitchen and pantry staples are skipped.";
       const updating = groceryBusy || (weekPlan().length && g?.sig !== signature() && signature() !== failedSig);
       $("grocery-status").textContent = groceryBusy ? "Updating your list to match your plan... (the free AI can take a minute)" : "Your plan changed, updating in a moment...";
       $("grocery-status").classList.toggle("hidden", !updating);
