@@ -190,7 +190,7 @@
       <h3>2. Scope & Explicit Non-Goals</h3>
       <ul>
         <li><strong>In Scope (Core Workflow):</strong> Kitchen inventory with real units ("2 cups", "1 bag", never a bare "2") + pantry staples → meal prep plan on a dated week calendar where each recipe sits on its prep day (recipe ideas from what you have, with a diet setting: no preference, vegetarian or vegan, plus gluten-free; or a recipe from TikTok, typed text, or a screenshot) → grocery list for the week shown, with specific amounts → one-tap kitchen updates after shopping and cooking. Optional Google sign-in saves it all to your account.</li>
-        <li><strong>Next:</strong> Snap a photo of your fridge or pantry to fill in the kitchen, always reviewed by you before anything is added.</li>
+        <li><strong>Next:</strong> Snap a photo of your fridge or pantry to fill in the kitchen, always reviewed by you before anything is added (built and being tested); show planned portions instead of "Serves 4"; save favorite recipes and see a history of meals made.</li>
         <li><strong>Out of Scope #1:</strong> Calorie and macro tracking</li>
         <li><strong>Out of Scope #2:</strong> Shared household kitchens (one login per person for now)</li>
         <li><strong>Out of Scope #3:</strong> Store prices and online grocery ordering</li>
@@ -198,7 +198,7 @@
       </ul>
 
       <h3>3. How It Works Under the Hood & Riskiest Assumption (Week 2+)</h3>
-      <p><strong>Riskiest Assumption (PRD v4, after Build 4 testing):</strong> The grocery list is now mostly right. A 10-case eval went from 24/27 to 26/27 checks after prompt fixes (section 5). <strong>The biggest remaining risk is no longer the prompt but the model:</strong> the free router picks a random free model each time, and a tiny one (1.7B parameters) still made mistakes that good instructions couldn't fix. Next step: pin one capable model (about $0.0003 per request), once I decide to pay for credits. Testing also showed that <strong>vague kitchen amounts break the list</strong>: "2" rice made rice silently disappear. So the kitchen now requires a unit, and the list flags any leftover unit-less amount ("check: kitchen says 2").</p>
+      <p><strong>Riskiest Assumption (PRD v4, after Build 4 testing):</strong> The grocery list is now mostly right. A 10-case eval went from 24/27 to 26/27 checks after prompt fixes (section 5). <strong>The biggest remaining risk is no longer the prompt but the model:</strong> the free router picks a random free model each time, and a tiny one (1.7B parameters) still made mistakes that good instructions couldn't fix. Next step: pin one capable model (about $0.0003 per request), once I decide to pay for credits. Testing also showed that <strong>vague kitchen amounts break the list</strong>: "2" rice made rice silently disappear. So the kitchen now requires a unit, and the list flags any leftover unit-less amount ("check: kitchen says 2"). <strong>New from my outside reviewer:</strong> people read amounts through the "Serves 4" on each recipe, not the portions they planned. Setting "1 person" and still seeing "Serves 4" made the amounts feel wrong. Next, the recipe cards and grocery list will say how many portions they're for. Saved recipes and a meal history move onto the roadmap.</p>
       <p><strong>Original assumption (Builds 2–3):</strong> That a free AI model can turn a meal plan into a grocery list with correct, store-realistic amounts: scaling recipes to the right number of portions, combining the same ingredient across recipes, and subtracting what's already in the kitchen when units don't match ("1 bag spinach" vs "3 cups"). Early runs showed real problems ("0.125 tsp cumin" instead of "1 jar", "1 lime lime"), which the prompt and page now guard against. Second risk: working professionals will only come back if keeping the kitchen list up to date is close to effortless. Third: free models are slow (often 1–2 minutes) and sometimes return an empty answer, so the server retries once. TikTok captions still often leave out steps, so pasted text remains a fallback.</p>
       <p><strong>Simple Architecture:</strong> [Kitchen list, pantry staples, plan and grocery list saved in the browser (localStorage)] → [Node.js server with no packages, hosted on Render: rate limit of 20 AI requests per minute per visitor, 3 MB request cap] → [Free AI model via OpenRouter, three JSON jobs: <code>/api/suggest</code> recipe ideas from the kitchen, <code>/api/extract</code> recipe from a TikTok caption, typed/pasted text, or a screenshot (OpenRouter's free router picks an image-capable free model when a screenshot is attached), <code>/api/grocery</code> scaled grocery list minus the kitchen] → [Web page: Kitchen / Plan / Grocery List tabs; "I bought these" and "I cooked this" update the kitchen] → [Optional Google sign-in (Supabase Auth): each signed-in person's data is saved to their own row in Supabase, protected by Row Level Security]</p>
       <p><strong>Hosting, database & security (Build 3):</strong> <em>Hosting:</em> Render free Web Service (Virginia, US East) behind Cloudflare, started with <code>node server.js</code>; the OpenRouter key is set in Render's environment settings, never in the code. Deploys are manual for now, because connecting Render to the class GitHub organization needs owner approval. <em>Database:</em> none at Build 3. <em>Since Nov 22:</em> Supabase (US East) with Google sign-in. There's one <code>user_data</code> row per person, and Row Level Security means each account can only read or change its own row (tested: Account B got 0 rows of Account A's data). Signed-out visitors still keep everything in their own browser. The Google sign-in app is published, and there's a <a href="https://fridge-to-feast-oguz.onrender.com/privacy">privacy page</a>. <em>Security:</em> a $1/month hard cap on the OpenRouter key with no auto top-up; a per-visitor rate limit (20/min, returns 429); a 3 MB request cap; and an "Ask me first" list for the coding agent. The audit found and fixed two real holes: fake IP headers could dodge the rate limit, and one huge request could crash the server. Details are in <a href="https://github.com/building-with-ai-f26/jv1438-tiktokrecipes/blob/main/SECURITY.md">SECURITY.md</a>.</p>
@@ -217,7 +217,7 @@
         <div class="stat-box">
           <div class="stat-label">User Evidence (Analytics from Build 2)</div>
           <div class="stat-value">PostHog live</div>
-          <div class="meta">Pageviews, clicks and session replay are recorded on this page and the live app (signed-in emails are hidden from replays). My podmate tested the live app and gave feedback (units, dates), which I fixed in Build 4. [PENDING Nov 30: outside testers.]</div>
+          <div class="meta">Pageviews, clicks and session replay are recorded on this page and the live app (signed-in emails are hidden from replays). My podmate tested the live app and gave feedback (units, dates), which I fixed in Build 4. A friend outside class tested it end to end on Nov 29–30 (see section 5).</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Sponsor Call (Week 6)</div>
@@ -249,7 +249,26 @@
         <tr><td>Typos: "chikpeas", "corriander"</td><td>"1 bunch corriander" (it depended on the model)</td><td>"1 bunch cilantro (coriander)"</td></tr>
       </table></div>
       <p><strong>What didn't improve:</strong> in round 2, a tiny free model dropped the ramen along with the non-food items. In round 1, "1 lb onions" for 2 onions failed my strict check, even though that's a normal store amount. I left the check as it was so before and after stay comparable. Because the free router changes models every time, some of the difference between rounds is luck. That's why pinning one model is next.</p>
-      <p><strong>Outside check:</strong> [PENDING Nov 30: who my outside reviewer is, and what they said works and what still feels off]</p>
+      <p><strong>Outside check</strong> (a friend outside class tried the live app end to end on Nov 29–30):</p>
+      <ul>
+        <li><strong>What works:</strong> "Yes, I would use the grocery list to buy things." The recipe ideas were "unique and fun". They liked the colored "still needed" tags, the TikTok import, and the "I bought these" button.</li>
+        <li><strong>What still feels off:</strong>
+          <ul>
+            <li><strong>The amounts felt off:</strong> they set the goal to 1 person, but the recipe cards still said "Serves 4", so it wasn't clear what the grocery amounts were for. The list follows the portions planned, but the page doesn't explain that.</li>
+            <li><strong>Small bugs:</strong>
+              <ul>
+                <li>Quick add makes you scroll down to set an amount.</li>
+                <li>The amount box looks off until you pick a unit.</li>
+                <li>There's no "grams".</li>
+                <li>Black beans are sorted under "Pantry & sauces".</li>
+                <li>"2 cloves of garlic" became an item called "of garlic".</li>
+              </ul>
+            </li>
+          </ul>
+        </li>
+        <li><strong>Wish list:</strong> a history of meals made with the app, and a way to save recipes you liked for later weeks.</li>
+      </ul>
+      <p><strong>What this changed:</strong> the grocery list's content passed with this reviewer, but the confusion between planned portions and "Serves 4" is now the top fix (see PRD v4). I'm fixing the small bugs next, and saved recipes and history go on the roadmap.</p>
     </section>
 
     <!-- WEEKLY BUILD LOG (Updated at least twice a week via Git commits) -->
@@ -290,7 +309,7 @@
       <div class="log-entry">
         <h3>Build 4 · Test.py: Choose Track A or Track B (Due Nov 30)</h3>
         <ul>
-          <li><strong>Chosen track:</strong> A (output quality), on the grocery list: a 10-case eval with 4 rules, plus a review by one outside target user. Details in PRD section 5.</li>
+          <li><strong>Chosen track:</strong> A (output quality), on the grocery list: a 10-case eval with 4 rules, plus a review by one person outside class, who tried the live app end to end. Details in PRD section 5.</li>
           <li><strong>What shipped:</strong>
             <ul>
               <li><strong>Grocery prompt fixes</strong> from the eval: unit-less kitchen amounts are kept and flagged, food only, instructions hidden inside recipes are ignored, packages instead of cups, and spelling fixes. 24/27 → 26/27.</li>
