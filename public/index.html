@@ -207,6 +207,7 @@
     <symbol id="i-basket" viewBox="0 0 24 24"><path d="M3 10h18l-1.6 9.2a1.5 1.5 0 0 1-1.5 1.3H6.1a1.5 1.5 0 0 1-1.5-1.3L3 10zM7.5 10l3-6M16.5 10l-3-6M9 14v3M12 14v3M15 14v3"/></symbol>
     <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15M5 19l8-8"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   </svg>
@@ -221,6 +222,7 @@
       <nav>
         <button class="tab active" data-page="kitchen" data-crumb="Kitchen"><svg class="icon"><use href="#i-fridge"/></svg><span class="label">My kitchen</span><span id="badge-kitchen" class="badge"></span></button>
         <button class="tab" data-page="plan" data-crumb="Meal plan"><svg class="icon"><use href="#i-calendar"/></svg><span class="label">Meal plan</span><span id="badge-plan" class="badge"></span></button>
+        <button class="tab" data-page="recipes" data-crumb="Recipes"><svg class="icon"><use href="#i-heart"/></svg><span class="label">Recipes</span><span id="badge-recipes" class="badge"></span></button>
         <button class="tab" data-page="grocery" data-crumb="Groceries"><svg class="icon"><use href="#i-basket"/></svg><span class="label">Groceries</span><span id="badge-grocery" class="badge"></span></button>
       </nav>
       <div class="side-note">
@@ -352,6 +354,23 @@
       </section>
 
       <!-- 3. GROCERY LIST: what to buy -->
+      <!-- 4. RECIPES: saved favorites and a history of meals made -->
+      <section id="page-recipes" class="page">
+        <header class="page-head">
+          <p class="eyebrow">Keep the good ones</p>
+          <h1>Your recipes</h1>
+          <p class="lede">Recipes you saved, and every meal you've made with Fridge to Feast.</p>
+        </header>
+        <div class="card">
+          <h2>Saved recipes</h2>
+          <div id="saved-list"></div>
+        </div>
+        <div class="card">
+          <h2>Meals you've made</h2>
+          <div id="history-list"></div>
+        </div>
+      </section>
+
       <section id="page-grocery" class="page">
         <header class="page-head">
           <p class="eyebrow">Less guesswork at the store</p>
@@ -415,7 +434,7 @@
     const STORE_KEY = "fridge-to-feast";
     let sb = null, user = null, syncTimer = null; // sign-in: see "Sign-in and sync" near the end
     const state = Object.assign(
-      { kitchen: [], staples: [], plan: [], meals: 5, people: 1, grocery: null, ideas: [], diet: "", glutenFree: false },
+      { kitchen: [], staples: [], plan: [], meals: 5, people: 1, grocery: null, ideas: [], diet: "", glutenFree: false, saved: [], history: [] },
       load()
     );
     function load() {
@@ -871,7 +890,7 @@
             r.to_buy ? (r.to_buy.length ? h("span", { class: "tag buy", textContent: "Need " + r.to_buy.join(", ") }) : h("span", { class: "tag", textContent: "Nothing to buy" })) : null
           ),
           recipeDetails(r),
-          h("div", { class: "row" }, h("button", { class: "small", textContent: "+ Add to my prep", onclick: () => addToPlan(r) }))
+          h("div", { class: "row" }, h("button", { class: "small", textContent: "+ Add to my prep", onclick: () => addToPlan(r) }), saveButton(r))
         )))
       ));
     }
@@ -890,6 +909,9 @@
         const used = new Set([...box.querySelectorAll("input:checked")].map((b) => b.value));
         state.kitchen = state.kitchen.filter((k) => !used.has(k.id));
         state.plan = state.plan.filter((r) => r !== recipe);
+        // Log it for "Meals you've made" (newest first, last 100 kept so saved data stays small).
+        state.history.unshift({ title: recipe.title, date: todayIso(), portions: recipe.portions, recipe: recipeCopy(recipe) });
+        state.history = state.history.slice(0, 100);
         save();
         confetti(["🍽️", "🎉", "⭐", "🥳"]);
         toast("Meal prepped! " + recipe.title + " is done");
@@ -949,9 +971,62 @@
         recipeDetails(r),
         h("div", { class: "row" },
           h("button", { class: "green small", textContent: "I cooked this", onclick: () => cooked(r) }),
+          saveButton(r),
           h("button", { class: "ghost small", textContent: "Remove", onclick: () => { state.plan = state.plan.filter((x) => x !== r); save(); } })
         )
       )));
+    }
+
+    // ---------- Recipes: saved favorites + meals made ----------
+    // Keep only the recipe itself (not plan details like the date or portions).
+    const recipeCopy = (r) => ({ title: r.title, servings: r.servings, ingredients: r.ingredients || [], steps: r.steps || [], notes: r.notes || "", source: r.source, author: r.author });
+    const isSaved = (r) => state.saved.some((x) => norm(x.title) === norm(r.title));
+    function toggleSave(r) {
+      if (isSaved(r)) {
+        state.saved = state.saved.filter((x) => norm(x.title) !== norm(r.title));
+        toast("Removed " + r.title + " from saved");
+      } else {
+        state.saved.unshift(recipeCopy(r));
+        state.saved = state.saved.slice(0, 50);
+        toast("Saved " + r.title + ". Find it under Recipes");
+      }
+      save();
+    }
+    const saveButton = (r) => h("button", { type: "button", class: "ghost small", textContent: isSaved(r) ? "♥ Saved" : "♡ Save", onclick: () => toggleSave(r) });
+
+    function renderRecipes() {
+      const saved = $("saved-list");
+      saved.innerHTML = "";
+      if (!state.saved.length) saved.append(emptyState("heart", "No saved recipes yet", "Tap ♡ Save on a recipe idea or a meal in your plan to keep it for later weeks."));
+      else saved.append(h("div", { class: "recipes" }, state.saved.map((r) => h("div", { class: "recipe" },
+        h("h3", { textContent: r.title }),
+        r.servings ? h("div", { class: "tags" }, h("span", { class: "tag", textContent: "Recipe makes " + r.servings })) : null,
+        recipeDetails(r),
+        h("div", { class: "row" },
+          h("button", { class: "small", textContent: "+ Add to my prep", onclick: () => addToPlan(r) }),
+          h("button", { class: "ghost small", textContent: "Remove", onclick: () => toggleSave(r) })
+        )
+      ))));
+
+      // Group the log by recipe: how often, and when last made.
+      const hist = $("history-list");
+      hist.innerHTML = "";
+      if (!state.history.length) return hist.append(emptyState("calendar", "Nothing cooked yet", "Tap \"I cooked this\" on a meal in your plan and it shows up here."));
+      const groups = new Map();
+      for (const e of state.history) {
+        const k = norm(e.title);
+        if (!groups.has(k)) groups.set(k, { latest: e, count: 0 });
+        groups.get(k).count++;
+      }
+      hist.append(h("div", { class: "recipes" }, [...groups.values()].map(({ latest, count }) => h("div", { class: "recipe" },
+        h("h3", { textContent: latest.title }),
+        h("div", { class: "tags" }, h("span", { class: "tag", textContent: `Made ${count} time${count === 1 ? "" : "s"} · last ${fmtDay(latest.date, { month: "short", day: "numeric" })}` })),
+        recipeDetails(latest.recipe),
+        h("div", { class: "row" },
+          h("button", { class: "small", textContent: "Cook again", onclick: () => addToPlan(latest.recipe) }),
+          saveButton(latest.recipe)
+        )
+      ))));
     }
 
     // ---------- Grocery list ----------
@@ -1097,6 +1172,8 @@
       renderIdeas();
       renderPlan();
       renderGrocery();
+      renderRecipes();
+      $("badge-recipes").textContent = state.saved.length || "";
       $("badge-kitchen").textContent = state.kitchen.length || "";
       $("badge-plan").textContent = weekPlan().length || "";
       const toBuy = state.grocery ? state.grocery.items.filter((i) => !i.done).length : 0;
@@ -1107,7 +1184,7 @@
     // Signed out: everything stays in this browser, like before.
     // Signed in: the same data is also saved to your own row in the database. Row Level Security
     // (supabase/schema.sql) means the database only ever lets you read or write your own row.
-    const SYNCED = ["kitchen", "staples", "plan", "meals", "people", "grocery", "ideas", "diet", "glutenFree"];
+    const SYNCED = ["kitchen", "staples", "plan", "meals", "people", "grocery", "ideas", "diet", "glutenFree", "saved", "history"];
     const syncedData = () => Object.fromEntries(SYNCED.map((k) => [k, state[k]]));
 
     function renderAccount() {
