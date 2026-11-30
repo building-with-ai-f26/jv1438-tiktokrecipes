@@ -164,6 +164,7 @@ Return ONLY a JSON object with this shape:
 Rules:
 - Scale each recipe's ingredients to the number of portions asked for.
 - Combine the same ingredient across recipes into one line.
+- Fix obvious spelling mistakes in item names so they match what a store calls them ("chikpeas" -> "chickpeas", "corriander" -> "cilantro (coriander)").
 - Subtract what is already in the kitchen. Leave an item out if the kitchen has enough; if it has some, list only what's missing.
 - If a kitchen amount is only a number with no unit (like "2" for rice), you can't tell whether it's enough. Keep that item on the list with the full amount and end its quantity with " (check: kitchen says 2)", using the kitchen's number.
 - Skip salt, pepper, cooking oil, water, and anything in the pantry staples list.
