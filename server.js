@@ -59,7 +59,7 @@ async function askModelOnce(content, model) {
   const start = text.indexOf("{"), end = text.lastIndexOf("}");
   try {
     if (start === -1 || end === -1) throw new Error("no JSON object found");
-    return { json: JSON.parse(text.slice(start, end + 1)), usage: data.usage };
+    return { json: JSON.parse(text.slice(start, end + 1)), usage: data.usage, model: data.model };
   } catch (err) {
     // Log what came back so a bad answer can be debugged from the terminal.
     console.error(`Unusable reply from ${data.model} (${err.message}): ${text.slice(0, 200) || "(empty)"}`);
@@ -181,8 +181,9 @@ ${describeKitchen(kitchen)}
 Pantry staples (always stocked, never put these on the list):
 ${staples.join(", ") || "(none listed)"}`;
 
-  const { json, usage } = await askModel(prompt);
-  return { sections: json.sections || [], usage };
+  const { json, usage, model } = await askModel(prompt);
+  // "model" says which model answered (the free router picks one), so evals can explain differences.
+  return { sections: json.sections || [], usage, model };
 }
 
 // Rate limit: each visitor (by IP address) gets RATE_LIMIT AI requests per minute, so nobody can run up
