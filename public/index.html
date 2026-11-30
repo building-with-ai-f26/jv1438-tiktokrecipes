@@ -71,7 +71,7 @@
     .hint { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .row > input[type=text], .row > input[type=url] { flex: 1 1 160px; }
-    input[type=text], input[type=url], textarea, select { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 15px; background: #fff; color: var(--ink); transition: border-color .15s, box-shadow .15s; }
+    input[type=text], input[type=url], input[type=number], textarea, select { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 15px; background: #fff; color: var(--ink); transition: border-color .15s, box-shadow .15s; }
     input:focus, textarea:focus, select:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px var(--navy-soft); }
     textarea { min-height: 80px; resize: vertical; }
     button { border: 0; border-radius: 10px; padding: 12px 20px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; background: var(--navy); color: #fff; transition: background .15s, transform .1s; }
@@ -100,6 +100,8 @@
     .item.soon .name::after { content: "Use soon"; margin-left: 10px; padding: 2px 8px; border-radius: 6px; background: var(--navy-soft); color: var(--navy); font-size: 12px; font-weight: 600; }
     .item .name { flex: 1; font-weight: 500; overflow-wrap: anywhere; }
     .item .qty { width: 96px; padding: 7px 8px; font-size: 14px; text-align: center; }
+    .item .unit-fix { width: 96px; padding: 7px 6px; font-size: 13px; border-color: var(--navy); color: var(--navy); }
+    .day.past { opacity: .55; }
     .step { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 18px; font-weight: 500; background: var(--navy-soft); color: var(--navy); }
     .step:hover { background: var(--navy-tint); }
     .clock { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; background: none; color: var(--faint); }
@@ -237,10 +239,11 @@
 
         <form id="add-form" class="card">
           <h2>Add ingredients</h2>
-          <p class="hint">Type an item, or something like "2 cups chickpeas".</p>
+          <p class="hint">Type an item and pick an amount, or type something like "2 cups chickpeas".</p>
           <div class="row">
             <input id="add-name" type="text" placeholder="e.g. firm tofu" autocomplete="off" />
-            <input id="add-qty" type="text" placeholder="2 cups" style="flex:0 1 110px" autocomplete="off" />
+            <input id="add-num" type="number" min="0" step="any" inputmode="decimal" placeholder="2" aria-label="Amount" style="flex:0 1 72px" />
+            <select id="add-unit" aria-label="Unit" style="flex:0 1 112px"></select>
             <button type="submit">Add</button>
           </div>
           <label class="check" style="margin-top:10px"><input id="add-soon" type="checkbox" /> Use it up soon</label>
@@ -579,12 +582,24 @@
       save();
     }
 
+    // Units for amounts, so "2" always says 2 of what (pod feedback: "2" rice).
+    const UNITS = [["pcs", "pieces"], ["cups", "cups"], ["bags", "bags"], ["boxes", "boxes"], ["cans", "cans"], ["jars", "jars"],
+      ["lbs", "lbs"], ["oz", "oz"], ["bunches", "bunches"], ["packs", "packs"], ["blocks", "blocks"], ["dozen", "dozen"]];
+    const isBareNumber = (q) => /^\d+(\.\d+)?$/.test(String(q || "").trim());
+    $("add-unit").append(h("option", { value: "", textContent: "unit" }), ...UNITS.map(([v, label]) => h("option", { value: v, textContent: label })));
+
     $("add-form").addEventListener("submit", (e) => {
       e.preventDefault();
+      const num = $("add-num").value.trim(), unit = $("add-unit").value;
       // Let people type "2 cups chickpeas" straight into the name box too.
-      const parsed = $("add-qty").value.trim() ? { name: $("add-name").value, qty: $("add-qty").value } : parseLine($("add-name").value);
+      const parsed = num ? { name: $("add-name").value, qty: unit ? num + " " + unit : num } : parseLine($("add-name").value);
+      if (isBareNumber(parsed.qty)) {
+        toast(parsed.qty + " what? Pick a unit (cups, bags…)");
+        if (num) $("add-unit").focus();
+        return;
+      }
       addItem(parsed.name, parsed.qty, $("add-soon").checked);
-      $("add-name").value = $("add-qty").value = "";
+      $("add-name").value = $("add-num").value = $("add-unit").value = "";
       $("add-soon").checked = false;
       $("add-name").focus();
     });
@@ -616,6 +631,9 @@
             h("span", { class: "name", textContent: item.name }),
             h("button", { class: "step", textContent: "−", onclick: () => bump(item, -1) }),
             h("input", { class: "qty", type: "text", value: item.qty, placeholder: "qty", onchange: (e) => { item.qty = e.target.value.trim(); save(); } }),
+            // A bare number like "2" gets a unit picker, so the grocery list knows 2 of what.
+            isBareNumber(item.qty) ? h("select", { class: "unit-fix", title: item.qty + " what?", onchange: (e) => { if (e.target.value) { item.qty = item.qty + " " + e.target.value; save(); } } },
+              h("option", { value: "", textContent: item.qty + " what?" }), UNITS.map(([v, label]) => h("option", { value: v, textContent: label }))) : null,
             h("button", { class: "step", textContent: "+", onclick: () => bump(item, 1) })
           ))
         ));
@@ -742,6 +760,7 @@
     // "+ Plan something good" on a day remembers it, so the next recipe added defaults to that day.
     let pendingDate = null;
     function planSomethingFor(date) {
+      if (date < todayIso()) return;
       pendingDate = date;
       $("suggest-form").scrollIntoView({ behavior: "smooth", block: "center" });
       toast("Pick an idea or add a recipe for " + fmtDay(date, { weekday: "short", day: "numeric" }));
@@ -749,25 +768,29 @@
 
     // Ask which day to cook it, then add it to that day.
     function addToPlan(recipe) {
+      // Prepping is about today and later (pod feedback), so offer today plus the next 6 days.
       const today = todayIso();
-      let chosen = pendingDate || (today >= state.weekStart && today < addDays(state.weekStart, 7) ? today : state.weekStart);
+      let chosen = pendingDate && pendingDate >= today ? pendingDate : today;
       const box = $("day-choices"), other = $("day-other");
+      other.min = today;
+      const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(today, i));
+      if (!days.includes(chosen)) other.value = chosen;
       const drawChoices = () => {
         box.innerHTML = "";
-        weekDays().forEach((d) => box.append(h("button", {
+        days.forEach((d) => box.append(h("button", {
           type: "button", class: d === chosen && !other.value ? "" : "purple",
           textContent: fmtDay(d, { weekday: "short", day: "numeric" }),
           onclick: () => { chosen = d; other.value = ""; drawChoices(); },
         })));
       };
-      other.value = "";
+      if (days.includes(chosen)) other.value = "";
       other.oninput = drawChoices;
       $("day-recipe").textContent = recipe.title;
       drawChoices();
       const dlg = $("day-dialog");
       dlg.onclose = () => {
         if (dlg.returnValue !== "ok") return;
-        const date = other.value || chosen;
+        const date = other.value && other.value >= today ? other.value : chosen;
         state.weekStart = mondayOf(date); // show the week it landed in
         const left = portionsNeeded() - portionsPlanned();
         state.plan.push({ ...recipe, id: newId(), date, portions: Math.max(1, Math.min(left > 0 ? left : 4, recipe.servings || 4)) });
@@ -858,10 +881,11 @@
       const today = todayIso();
       weekDays().forEach((d) => {
         const recipes = state.plan.filter((r) => r.date === d);
-        box.append(h("div", { class: "day" + (d === today ? " today" : "") },
+        const past = d < today; // past days stay visible as an archive, but you can't plan new things there
+        box.append(h("div", { class: "day" + (d === today ? " today" : "") + (past ? " past" : "") },
           h("div", { class: "day-head" },
             h("span", { class: "day-name", textContent: fmtDay(d, { weekday: "short", day: "numeric" }) + (d === today ? " · Today" : "") }),
-            h("button", { type: "button", class: "ghost small", textContent: "+ Plan something good", onclick: () => planSomethingFor(d) })
+            past ? null : h("button", { type: "button", class: "ghost small", textContent: "+ Plan something good", onclick: () => planSomethingFor(d) })
           ),
           recipes.length ? planCards(recipes) : null
         ));
@@ -877,7 +901,10 @@
           h("button", { class: "step", textContent: "+", onclick: () => { r.portions++; save(); } })
         ),
         h("label", { class: "hint" }, "Prep day ",
-          h("input", { type: "date", value: r.date, onchange: (e) => { if (e.target.value) { r.date = e.target.value; save(); } } })
+          h("input", { type: "date", value: r.date, min: todayIso(), onchange: (e) => {
+            if (e.target.value && e.target.value >= todayIso()) { r.date = e.target.value; save(); }
+            else { e.target.value = r.date; toast("Pick today or a later day"); }
+          } })
         ),
         recipeDetails(r),
         h("div", { class: "row" },
