@@ -802,7 +802,8 @@
       busy($("suggest-btn"), "Cooking up ideas...‍", $("plan-error"), async () => {
         const kitchen = state.kitchen.map(({ name, qty, useSoon }) => ({ name, qty, useSoon }));
         const data = await post("/api/suggest", { kitchen, staples: state.staples, craving: $("craving").value.trim(), diet: state.diet, glutenFree: state.glutenFree });
-        state.ideas = data.recipes.map((r) => ({ ...r, source: "idea" }));
+        // New ideas replace only the old AI ideas; recipes you added yourself stay (user feedback, Dec 2).
+        state.ideas = [...data.recipes.map((r) => ({ ...r, source: "idea" })), ...state.ideas.filter((r) => r.source !== "idea")];
         save();
         $("ideas").scrollIntoView({ behavior: "smooth" });
       });
@@ -839,7 +840,8 @@
         const r = data.recipe;
         if (!r.ingredients?.length) throw new Error(r.notes || "No recipe found. Try pasting the recipe text or a clearer screenshot.");
         const source = url ? "tiktok" : screenshot ? "screenshot" : "typed";
-        state.ideas = [{ ...r, source, author: data.author }];
+        // Add it on top; keep the AI ideas and earlier added recipes (same title = replaced, not doubled).
+        state.ideas = [{ ...r, source, author: data.author }, ...state.ideas.filter((x) => norm(x.title || "") !== norm(r.title || ""))].slice(0, 20);
         $("url").value = $("text").value = "";
         clearScreenshot();
         save();
@@ -927,7 +929,8 @@
             r.to_buy ? (r.to_buy.length ? h("span", { class: "tag buy", textContent: "Need " + r.to_buy.join(", ") }) : h("span", { class: "tag", textContent: "Nothing to buy" })) : null
           ),
           recipeDetails(r),
-          h("div", { class: "row" }, h("button", { class: "small", textContent: "+ Add to my prep", onclick: () => addToPlan(r) }), saveButton(r))
+          h("div", { class: "row" }, h("button", { class: "small", textContent: "+ Add to my prep", onclick: () => addToPlan(r) }), saveButton(r),
+            h("button", { class: "ghost small", textContent: "Remove", onclick: () => { state.ideas = state.ideas.filter((x) => x !== r); save(); } }))
         )))
       ));
     }
