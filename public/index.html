@@ -59,6 +59,7 @@
     .page.active { display: block; }
     @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
     .page-head { padding: 40px 0 8px; }
+    #goal-text.over, .hint.over { color: var(--danger); }
     .eyebrow { margin: 0 0 8px; font-size: 13px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--eyebrow); }
     h1 { margin: 0; font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
     .lede { margin: 10px 0 0; color: var(--muted); font-size: 16px; }
@@ -238,7 +239,6 @@
       <!-- 1. MY KITCHEN: what you already have -->
       <section id="page-kitchen" class="page active">
         <header class="page-head">
-          <p class="eyebrow">Start with what you have</p>
           <h1>Your kitchen</h1>
           <p class="lede">Your fridge and pantry, saved. Next week you only update what changed.</p>
         </header>
@@ -296,7 +296,6 @@
       <!-- 2. PLAN: pick recipes for the week -->
       <section id="page-plan" class="page">
         <header class="page-head">
-          <p class="eyebrow">Make room for good food</p>
           <h1>Your week, on a plate</h1>
           <p class="lede">Get ideas from what you have, or bring in a recipe from TikTok.</p>
         </header>
@@ -357,7 +356,6 @@
       <!-- 4. RECIPES: saved favorites and a history of meals made -->
       <section id="page-recipes" class="page">
         <header class="page-head">
-          <p class="eyebrow">Keep the good ones</p>
           <h1>Your recipes</h1>
           <p class="lede">Recipes you saved, and every meal you've made with Fridge to Feast.</p>
         </header>
@@ -373,7 +371,6 @@
 
       <section id="page-grocery" class="page">
         <header class="page-head">
-          <p class="eyebrow">Less guesswork at the store</p>
           <h1 id="grocery-title">This week's grocery list</h1>
           <p class="lede">Only what your plan needs that isn't already in your kitchen.</p>
         </header>
@@ -623,6 +620,32 @@
     const isBareNumber = (q) => /^\d+(\.\d+)?$/.test(String(q || "").trim());
     $("add-unit").append(h("option", { value: "", textContent: "unit" }), ...UNITS.map(([v, label]) => h("option", { value: v, textContent: label })));
 
+    // Pre-pick a likely unit so people don't scroll the list every time (user feedback, Dec 2).
+    // First choice: the unit this item already has in the kitchen (so amounts add up).
+    // Otherwise a guess from the name (first match wins, so "peanut butter" is checked before "butter"; "_" joins two-word entries), else pieces.
+    const UNIT_GUESS = [
+      ["jars", "peanut_butter tomato_sauce pasta_sauce salsa jam honey pesto"],
+      ["cans", "coconut_milk bean chickpea canned"],
+      ["bags", "frozen spinach kale lettuce arugula greens salad chips"],
+      ["blocks", "tofu tempeh paneer butter cheddar cheese"],
+      ["bunches", "cilantro parsley basil mint scallion green_onion herb"],
+      ["boxes", "pasta spaghetti penne noodle cereal"],
+      ["cups", "rice quinoa oat lentil flour couscous"],
+    ];
+    function guessUnit(name) {
+      const n = norm(name);
+      if (!n) return "";
+      const have = state.kitchen.find((k) => norm(k.name) === n);
+      const haveUnit = have && splitNum(have.qty)[1];
+      if (haveUnit && UNITS.some(([v]) => v === haveUnit)) return haveUnit;
+      const hit = UNIT_GUESS.find(([, words]) => words.split(" ").some((w) => n.includes(w.replace("_", " "))));
+      return hit ? hit[0] : "pcs";
+    }
+    // Follow the name as it's typed, until the person picks a unit themselves.
+    let addUnitPicked = false;
+    $("add-unit").addEventListener("change", () => { addUnitPicked = true; });
+    $("add-name").addEventListener("input", () => { if (!addUnitPicked) $("add-unit").value = guessUnit($("add-name").value); });
+
     // Quick add asks for the amount right there, so nobody has to scroll down to the kitchen list.
     $("quick-unit").append(h("option", { value: "", textContent: "unit" }), ...UNITS.map(([v, label]) => h("option", { value: v, textContent: label })));
     let quickName = null;
@@ -630,7 +653,7 @@
       quickName = name;
       $("quick-q").textContent = "How much " + name + "?";
       $("quick-num").value = "";
-      $("quick-unit").value = "";
+      $("quick-unit").value = guessUnit(name);
       $("quick-qty").classList.remove("hidden");
       $("quick-num").focus();
     }
@@ -658,6 +681,7 @@
       }
       addItem(parsed.name, parsed.qty, $("add-soon").checked);
       $("add-name").value = $("add-num").value = $("add-unit").value = "";
+      addUnitPicked = false;
       $("add-soon").checked = false;
       $("add-name").focus();
     });
@@ -751,12 +775,20 @@
     // ---------- Plan ----------
     document.querySelectorAll("[data-goal]").forEach((b) =>
       b.addEventListener("click", () => {
-        const key = b.dataset.goal;
+        const key = b.dataset.goal, old = state[key];
+        portionsFocus = null; // the goal changed, not a recipe, so any note shows at the top
         state[key] = Math.max(1, Math.min(21, state[key] + Number(b.dataset.d)));
+        // More or fewer people: cook more or less of each planned recipe (user feedback, Dec 2).
+        // More meals is different: that means adding recipes, so recipe portions stay the same.
+        if (key === "people" && state.people !== old)
+          weekPlan().filter((r) => r.date >= todayIso()).forEach((r) => { r.portions = Math.max(1, Math.round(r.portions * state.people / old)); });
         save();
       })
     );
     const portionsNeeded = () => state.meals * state.people;
+    // The recipe whose portions were changed or added last: the "over your goal" note shows on its card,
+    // next to what was just changed (user feedback, Dec 2). Not saved; resets on reload.
+    let portionsFocus = null;
     const portionsPlanned = () => weekPlan().reduce((sum, r) => sum + r.portions, 0);
 
     // Diet choice is remembered with the rest of the saved state.
@@ -850,8 +882,13 @@
         if (dlg.returnValue !== "ok") return;
         const date = other.value && other.value >= today ? other.value : chosen;
         state.weekStart = mondayOf(date); // show the week it landed in
+        // Start with what's still missing from the goal (capped at what the recipe makes), so the plan
+        // doesn't quietly go over and cause food waste (user feedback, Dec 2). Once the goal is covered,
+        // a new recipe starts at one meal for everyone, and the goal card says how many are extra.
         const left = portionsNeeded() - portionsPlanned();
-        state.plan.push({ ...recipe, id: newId(), date, portions: Math.max(1, Math.min(left > 0 ? left : 4, recipe.servings || 4)) });
+        const id = newId();
+        state.plan.push({ ...recipe, id, date, portions: left > 0 ? Math.min(left, recipe.servings || left) : state.people });
+        portionsFocus = id;
         state.ideas = state.ideas.filter((r) => r !== recipe);
         pendingDate = null;
         save();
@@ -933,9 +970,13 @@
       $("goal-people").textContent = state.people;
       const need = portionsNeeded(), have = portionsPlanned();
       $("goal-bar").style.width = Math.min(100, (have / need) * 100) + "%";
-      $("goal-text").textContent = have >= need
-        ? `${have} portions planned. You're covered for ${state.meals} meals!`
-        : `${have} of ${need} portions planned (${state.meals} meals × ${state.people} ${state.people > 1 ? "people" : "person"}).`;
+      const goal = `Goal: ${need} portion${need === 1 ? "" : "s"} (${state.meals} meal${state.meals === 1 ? "" : "s"} for ${state.people} ${state.people > 1 ? "people" : "person"}). `;
+      $("goal-text").textContent = goal + (have < need ? `Planned so far: ${have}. Add ${need - have} more.`
+        : have === need ? `Planned: ${have}. You're covered!`
+        : `Planned: ${have}, that's ${have - need} more than you need. Lower "Portions to cook" on a recipe to avoid leftovers.`);
+      // Red here only when no recipe card is showing the note (e.g. after changing Meals).
+      const noteOnCard = weekPlan().some((r) => r.id === portionsFocus);
+      $("goal-text").classList.toggle("over", have > need && !noteOnCard);
 
       const box = $("plan-list");
       box.innerHTML = "";
@@ -957,10 +998,13 @@
       return h("div", { class: "recipes" }, list.map((r) => h("div", { class: "recipe" },
         h("h3", { textContent: r.title }),
         h("div", { class: "stepper" }, "Portions to cook",
-          h("button", { class: "step", textContent: "−", onclick: () => { r.portions = Math.max(1, r.portions - 1); save(); } }),
+          h("button", { class: "step", textContent: "−", onclick: () => { r.portions = Math.max(1, r.portions - 1); portionsFocus = r.id; save(); } }),
           h("b", { textContent: r.portions }),
-          h("button", { class: "step", textContent: "+", onclick: () => { r.portions++; save(); } })
+          h("button", { class: "step", textContent: "+", onclick: () => { r.portions++; portionsFocus = r.id; save(); } })
         ),
+        r.id === portionsFocus && portionsPlanned() > portionsNeeded() && weekPlan().includes(r)
+          ? h("p", { class: "hint over", style: "margin:0", textContent: `This week is now ${portionsPlanned() - portionsNeeded()} portion${portionsPlanned() - portionsNeeded() === 1 ? "" : "s"} over your goal of ${portionsNeeded()}. Tap − to cook less and avoid leftovers.` })
+          : null,
         r.servings && r.servings !== r.portions ? h("p", { class: "hint", style: "margin:0", textContent: `Recipe makes ${r.servings}. Grocery amounts are scaled to your ${r.portions}.` }) : null,
         h("label", { class: "hint" }, "Prep day ",
           h("input", { type: "date", value: r.date, min: todayIso(), onchange: (e) => {
@@ -994,19 +1038,24 @@
     }
     const saveButton = (r) => h("button", { type: "button", class: "ghost small", textContent: isSaved(r) ? "♥ Saved" : "♡ Save", onclick: () => toggleSave(r) });
 
+    // If a recipe is already in the plan for today or later, say so instead of "+ Add to my prep" (user feedback, Dec 2).
+    // You can still add it for another day, for people who make the same thing twice a week.
+    const inPrep = (r) => state.plan.filter((p) => norm(p.title) === norm(r.title) && p.date >= todayIso()).map((p) => p.date).sort();
+    const prepTag = (dates) => dates.length ? h("span", { class: "tag", textContent: "✓ In your prep · " + dates.map((d) => fmtDay(d, { weekday: "short" })).join(", ") }) : null;
+
     function renderRecipes() {
       const saved = $("saved-list");
       saved.innerHTML = "";
       if (!state.saved.length) saved.append(emptyState("heart", "No saved recipes yet", "Tap ♡ Save on a recipe idea or a meal in your plan to keep it for later weeks."));
-      else saved.append(h("div", { class: "recipes" }, state.saved.map((r) => h("div", { class: "recipe" },
+      else saved.append(h("div", { class: "recipes" }, state.saved.map((r) => { const dates = inPrep(r); return h("div", { class: "recipe" },
         h("h3", { textContent: r.title }),
-        r.servings ? h("div", { class: "tags" }, h("span", { class: "tag", textContent: "Recipe makes " + r.servings })) : null,
+        h("div", { class: "tags" }, prepTag(dates), r.servings ? h("span", { class: "tag", textContent: "Recipe makes " + r.servings }) : null),
         recipeDetails(r),
         h("div", { class: "row" },
-          h("button", { class: "small", textContent: "+ Add to my prep", onclick: () => addToPlan(r) }),
+          h("button", { class: dates.length ? "ghost small" : "small", textContent: dates.length ? "+ Add another day" : "+ Add to my prep", onclick: () => addToPlan(r) }),
           h("button", { class: "ghost small", textContent: "Remove", onclick: () => toggleSave(r) })
         )
-      ))));
+      ); })));
 
       // Group the log by recipe: how often, and when last made.
       const hist = $("history-list");
@@ -1018,15 +1067,15 @@
         if (!groups.has(k)) groups.set(k, { latest: e, count: 0 });
         groups.get(k).count++;
       }
-      hist.append(h("div", { class: "recipes" }, [...groups.values()].map(({ latest, count }) => h("div", { class: "recipe" },
+      hist.append(h("div", { class: "recipes" }, [...groups.values()].map(({ latest, count }) => { const dates = inPrep(latest); return h("div", { class: "recipe" },
         h("h3", { textContent: latest.title }),
-        h("div", { class: "tags" }, h("span", { class: "tag", textContent: `Made ${count} time${count === 1 ? "" : "s"} · last ${fmtDay(latest.date, { month: "short", day: "numeric" })}` })),
+        h("div", { class: "tags" }, prepTag(dates), h("span", { class: "tag", textContent: `Made ${count} time${count === 1 ? "" : "s"} · last ${fmtDay(latest.date, { month: "short", day: "numeric" })}` })),
         recipeDetails(latest.recipe),
         h("div", { class: "row" },
-          h("button", { class: "small", textContent: "Cook again", onclick: () => addToPlan(latest.recipe) }),
+          h("button", { class: dates.length ? "ghost small" : "small", textContent: dates.length ? "+ Add another day" : "Cook again", onclick: () => addToPlan(latest.recipe) }),
           saveButton(latest.recipe)
         )
-      ))));
+      ); })));
     }
 
     // ---------- Grocery list ----------
