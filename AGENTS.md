@@ -3,7 +3,7 @@
 > Give this file to your coding agent and check that it is using these instructions. Keep the stack, commands, and ground rules current.
 
 ## 1. Project Overview
-- **What this repo builds:** Fridge to Feast, a meal prep planner for working professionals who want to eat home-cooked food without planning every meal: a saved kitchen inventory, a weekly meal prep plan (recipe ideas from what you have, or a TikTok recipe import), a grocery list with specific amounts, and one-tap kitchen updates after shopping or cooking. Fridge photo scanning is planned for a later build.
+- **What this repo builds:** Fridge to Feast, a meal prep planner for working professionals who want to eat home-cooked food without planning every meal: a saved kitchen inventory, a weekly meal prep plan (recipe ideas from what you have, or a TikTok recipe import), a grocery list with specific amounts, and one-tap kitchen updates after shopping or cooking.
 - **Primary user & core workflow:** [See the living PRD in `docs/index.html`]
 - **Tech stack:** Node.js (no npm packages) / plain HTML+JS in `public/index.html` / OpenRouter API. `server.js` has three JSON endpoints (`/api/suggest`, `/api/extract` for TikTok captions, `/api/grocery`) that share one `askModel` helper. User data (kitchen, plan, grocery list, diet settings) lives in the browser's localStorage; signed-in users (Google via Supabase Auth) also get it saved to their own row in the Supabase table `user_data`, protected by Row Level Security (`supabase/schema.sql`). `GET /api/config` gives the page the Supabase URL and publishable key from the environment; `/privacy` is the privacy page. Each visitor gets 20 AI requests per minute (rate limit in `server.js`).
 
@@ -11,8 +11,8 @@
 - **Install dependencies:** none (needs Node 20.6+ for `--env-file`). Copy `.env.example` to `.env` and add your OpenRouter key.
 - **Run locally:** `node --env-file=.env server.js`, then open http://localhost:3000
 - **Deploy:** see section 4, Shipping (Render, start command `node server.js`)
-- **Run deterministic tests:** none yet (Build 4)
-- **Run model evals:** none yet (Build 4)
+- **Run deterministic tests:** none yet
+- **Run model evals:** with the server running, `node evals/run-grocery-eval.mjs <label>` (grocery list eval, 10 cases; see `evals/README.md`)
 
 ## 3. Non-Negotiable Engineering Rules
 1. **Plan before coding:** Before touching multiple files, propose a brief plan and wait for approval.
