@@ -12,8 +12,9 @@ It works, and I use it every week. I save my kitchen once, plan the week from wh
 
 ## Why pause, not continue
 
-1. **It's too slow for a stranger, and the fix costs money I can't yet back with evidence.** On the free OpenRouter router, recipe ideas took 81 seconds on the live site. My eval took the grocery list from 24/27 to 26/27, but it also showed that the free router sometimes picks a tiny model that makes mistakes no prompt fixes. I have **not** evaluated a pinned paid model yet, so I can't honestly price "the model that's good enough." Quoting a cheap model my evals haven't tested would be a guess.
-2. **I don't have proof that people outside class come back.** My testers were my pod and one outside reviewer. Their feedback shaped the product: portions instead of "Serves 4", grams and kg, saved recipes and a meal history. Weekly use by one person (me) isn't enough to justify paying for it.
+**People aren't actively using it yet.** I use it every week, but the people who tried it (my pod, my outside reviewer and classmates at Demo Day) still make their own grocery lists the way they always have. Their feedback shaped the product (portions instead of "Serves 4", grams and kg, saved recipes and a meal history), but trying it once isn't the same as changing a weekly habit. Until people come back on their own to plan a second week, building more features would just be building for me.
+
+**If people used it more actively, I would continue building it.** Speed is the first thing I'd fix then: on the free AI model, recipe ideas took 81 seconds. My eval hasn't tested a paid model yet, so I'd test one before paying for it, rather than quote a cheap model the evals haven't checked.
 
 ## What the pause costs
 
@@ -29,7 +30,7 @@ It works, and I use it every week. I save my kitchen once, plan the week from wh
 
 ## What would make me continue
 
-1. **Prove a model is good enough:** re-run my 10-case grocery eval on one or two pinned models (for example DeepSeek V4 Flash, under 1¢ for the whole run). Pick the cheapest one that scores at least 26/27 and answers in under 10 seconds. At the estimated ~$0.0003 per request, one week's plan (about 3 AI calls) would cost about 0.1¢, so 100 weekly users would cost about $0.40 a month. That's an estimate until the eval confirms the model.
-2. **Prove people come back:** 5 people outside class planning a second week, measured in PostHog.
+1. **People come back:** 5 people outside class plan a second week on their own, instead of going back to their own grocery lists, measured in PostHog.
+2. **Prove a model is good enough:** re-run my 10-case grocery eval on one or two pinned models (for example DeepSeek V4 Flash, under 1¢ for the whole run). Pick the cheapest one that scores at least 26/27 and answers in under 10 seconds. At the estimated ~$0.0003 per request, one week's plan (about 3 AI calls) would cost about 0.1¢, so 100 weekly users would cost about $0.40 a month. That's an estimate until the eval confirms the model.
 
 If both happen, the realistic needs are small: a paid model (pennies a month), Render's Starter plan (~$7/month) so the app doesn't sleep, and a domain (~$12/year). On top of that, an hour with a dietitian or an experienced meal prepper to check portion sizes and store-size amounts. That's the domain expertise the AI can't check for itself. I don't need a stakeholder meeting yet.
